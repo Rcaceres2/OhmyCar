@@ -1,16 +1,16 @@
-const DB_NAME = 'ohmycar_db';
+const DB_NAME = 'ohmycar';
 const DB_VERSION = 1;
+
 let dbInstance = null;
 
 export function openDB() {
   if (dbInstance) return Promise.resolve(dbInstance);
-  
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-
+    
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
-
+      
       if (!db.objectStoreNames.contains('vehicles')) {
         const s = db.createObjectStore('vehicles', { keyPath: 'id', autoIncrement: true });
         s.createIndex('alias', 'alias');
@@ -18,7 +18,7 @@ export function openDB() {
         s.createIndex('fuelType', 'fuelType');
         s.createIndex('active', 'active');
       }
-
+      
       if (!db.objectStoreNames.contains('services')) {
         const s = db.createObjectStore('services', { keyPath: 'id', autoIncrement: true });
         s.createIndex('vehicleId', 'vehicleId');
@@ -28,14 +28,14 @@ export function openDB() {
         s.createIndex('status', 'status');
         s.createIndex('partIds', 'partIds', { multiEntry: true });
       }
-
+      
       if (!db.objectStoreNames.contains('parts')) {
         const s = db.createObjectStore('parts', { keyPath: 'id', autoIncrement: true });
         s.createIndex('vehicleId', 'vehicleId');
         s.createIndex('date', 'date');
         s.createIndex('category', 'category');
       }
-
+      
       if (!db.objectStoreNames.contains('fuelLogs')) {
         const s = db.createObjectStore('fuelLogs', { keyPath: 'id', autoIncrement: true });
         s.createIndex('vehicleId', 'vehicleId');
@@ -43,28 +43,29 @@ export function openDB() {
         s.createIndex('fullTank', 'fullTank');
       }
     };
+    
+    req.onblocked = () => {
+      alert('Otra pestaña tiene una versión anterior. Recarga la página.');
+    };
 
     req.onsuccess = () => {
       dbInstance = req.result;
-      
-      dbInstance.onversionchange = () => { 
-        dbInstance.close(); 
-        dbInstance = null; 
-        alert('La base de datos se actualizó en otra pestaña. Por favor, recarga la página.');
+      dbInstance.onversionchange = () => {
+        dbInstance.close();
+        dbInstance = null;
       };
-      
-      dbInstance.onblocked = () => { 
-        alert('Otra pestaña tiene una versión anterior abierta. Cierra las demás pestañas y recarga.');
-      };
-      
       resolve(dbInstance);
     };
-
+    
     req.onerror = () => reject(req.error);
   });
 }
 
-export function wrapRequest(req) {
+function tx(storeName, mode = 'readonly') {
+  return openDB().then((db) => db.transaction(storeName, mode).objectStore(storeName));
+}
+
+function wrapRequest(req) {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => {
@@ -76,11 +77,6 @@ export function wrapRequest(req) {
       }
     };
   });
-}
-
-async function tx(storeName, mode = 'readonly') {
-  const db = await openDB();
-  return db.transaction(storeName, mode).objectStore(storeName);
 }
 
 export async function getAll(storeName) {
@@ -116,7 +112,6 @@ export async function clearAll() {
   const db = await openDB();
   const stores = ['vehicles', 'services', 'parts', 'fuelLogs'];
   const transaction = db.transaction(stores, 'readwrite');
-  
   return new Promise((resolve, reject) => {
     stores.forEach((name) => transaction.objectStore(name).clear());
     transaction.oncomplete = () => resolve();
@@ -128,39 +123,50 @@ export async function runTransaction(stores, mode, fn) {
   const db = await openDB();
   const transaction = db.transaction(stores, mode);
   const storeMap = {};
-  
-  stores.forEach((name) => { 
-    storeMap[name] = transaction.objectStore(name); 
-  });
-  
-  return new Promise((resolve, reject) => {
-    let result;
-    try { 
-      result = fn(storeMap, transaction); 
-    } catch (err) { 
-      transaction.abort(); 
-      return reject(err); 
-    }
-    
-    transaction.oncomplete = () => resolve(result);
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error || new Error('Transacción abortada'));
-  });
-}
+  stores.forEach((name) => { storeMap[name] = transaction.objectStore(name); });
 
-export async function importRawData(storeName, items) {
-  const db = await openDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, 'readwrite');
-    const store = transaction.objectStore(storeName);
-    
-    store.clear();
-    
-    items.forEach(item => {
-      store.put(item); 
-    });
-    
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
+    let failure = null;
+    let settled = false;
+
+    const fail = (err) => {
+      if (settled) return;
+      failure = err instanceof Error ? err : new Error(String(err));
+      try { transaction.abort(); } catch { }
+      settled = true;
+      reject(failure);
+    };
+
+    const guard = (handler) => (event) => {
+      if (settled) return;
+      try {
+        handler(event);
+      } catch (err) {
+        fail(err);
+      }
+    };
+
+    let result;
+    try {
+      result = fn(storeMap, transaction, { fail, guard });
+    } catch (err) {
+      fail(err);
+    }
+
+    transaction.oncomplete = () => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    transaction.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(failure || transaction.error || new Error('Error en la transacción'));
+    };
+    transaction.onabort = () => {
+      if (settled) return;
+      settled = true;
+      reject(failure || transaction.error || new Error('Transacción abortada'));
+    };
   });
 }
