@@ -1,4 +1,4 @@
-import { getAll, getById, add, put, remove, runTransaction } from '../db.js';
+import { getAll, getById, add, put, runTransaction } from '../db.js';
 
 export const partsRepo = {
   async getAll() {
@@ -20,14 +20,12 @@ export const partsRepo = {
   },
 
   async delete(id) {
-    return await runTransaction(['services', 'parts'], 'readwrite', (stores) => {
+    return await runTransaction(['services', 'parts'], 'readwrite', (stores, _tx, { guard }) => {
       const pStore = stores.parts;
       const sStore = stores.services;
-      
       pStore.delete(Number(id));
-
       const allServicesReq = sStore.getAll();
-      allServicesReq.onsuccess = () => {
+      allServicesReq.onsuccess = guard(() => {
         const services = allServicesReq.result;
         services.forEach(service => {
           if (service.partIds && service.partIds.includes(Number(id))) {
@@ -35,7 +33,7 @@ export const partsRepo = {
             sStore.put(service);
           }
         });
-      };
+      });
     });
   }
 };
