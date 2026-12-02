@@ -1,4 +1,5 @@
 import { computeServiceTotal } from './serviceTotals.js';
+import { roundMoney } from './money.js';
 
 export function calculateDashboardData({ vehicles, services, parts, fuelLogs }, periodRange, selectedVehicleId = 'all') {
   const filterByVehicle = (item) => {
@@ -29,7 +30,7 @@ export function calculateDashboardData({ vehicles, services, parts, fuelLogs }, 
 
   const totalFuel = periodFuel.reduce((acc, f) => acc + (Number(f.totalCost) || 0), 0);
   
-  const totalSpent = Number((totalMaintenance + totalRepair + totalFuel).toFixed(2));
+  const totalSpent = roundMoney(totalMaintenance + totalRepair + totalFuel);
 
   const allReadings = [
     ...services.filter(filterByVehicle).filter(s => s.status === 'completed').map(s => ({ date: new Date(s.date), odo: Number(s.odometer) })),
@@ -47,14 +48,14 @@ export function calculateDashboardData({ vehicles, services, parts, fuelLogs }, 
     if (diff > 0) kmDriven = diff; 
   }
 
-  const costPerKm = (kmDriven && kmDriven > 0) ? Number((totalSpent / kmDriven).toFixed(2)) : null;
+  const costPerKm = (kmDriven && kmDriven > 0) ? roundMoney(totalSpent / kmDriven) : null;
 
   const pendingParts = parts.filter(p => {
     if (!filterByVehicle(p)) return false;
     const hasService = services.some(s => (s.partIds || []).includes(p.id));
     return !hasService;
   });
-  const pendingPartsTotal = Number(pendingParts.reduce((acc, p) => acc + (Number(p.totalCost) || 0), 0).toFixed(2));
+  const pendingPartsTotal = roundMoney(pendingParts.reduce((acc, p) => acc + (Number(p.totalCost) || 0), 0));
 
   const vehicleSpends = {};
   vehicles.forEach(v => { vehicleSpends[v.id] = { alias: v.alias, total: 0 }; });

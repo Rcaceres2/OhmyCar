@@ -1,3 +1,4 @@
+import { roundMoney } from './money.js';
 export function sumTasks(tasks) {
   return (tasks || []).reduce((acc, t) => acc + (Number(t.cost) || 0), 0);
 }
@@ -12,5 +13,5 @@ export function computeServiceTotal(service, partsById) {
     return acc + (Number(p?.totalCost) || 0);
   }, 0);
   
-  return Number((tasks + labor + partsCost).toFixed(2));
+  return roundMoney(tasks + labor + partsCost);
 }

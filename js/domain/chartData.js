@@ -1,5 +1,6 @@
 import { computeServiceTotal } from './serviceTotals.js';
 import { computeEfficiency } from './fuelEfficiency.js';
+import { roundMoney } from './money.js';
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -17,10 +18,6 @@ function inRange(dateStr, range) {
 
 function monthKey(date) {
   return `${date.getFullYear()}-${date.getMonth()}`;
-}
-
-function round(n) {
-  return Number((Number(n) || 0).toFixed(2));
 }
 
 export function getMonthlySpendChartData(services, fuelLogs, periodRange, partsById) {
@@ -58,9 +55,9 @@ export function getMonthlySpendChartData(services, fuelLogs, periodRange, partsB
   return {
     labels: ordered.map((b) => `${MONTHS[b.date.getMonth()]} ${String(b.date.getFullYear()).slice(2)}`),
     datasets: {
-      maintenance: ordered.map((b) => round(b.maintenance)),
-      repair: ordered.map((b) => round(b.repair)),
-      fuel: ordered.map((b) => round(b.fuel)),
+      maintenance: ordered.map((b) => roundMoney(b.maintenance)),
+      repair: ordered.map((b) => roundMoney(b.repair)),
+      fuel: ordered.map((b) => roundMoney(b.fuel)),
     },
   };
 }
@@ -96,7 +93,7 @@ export function getCategoryDistributionChartData(services, parts, allParts = par
 
   return {
     labels: entries.map(([label]) => label),
-    data: entries.map(([, value]) => round(value)),
+    data: entries.map(([, value]) => roundMoney(value)),
   };
 }
 
@@ -137,6 +134,6 @@ export function getVehicleComparisonChartData(services, fuelLogs, vehicles, peri
 
   return {
     labels: entries.map((v) => v.alias),
-    data: entries.map((v) => round(v.total)),
+    data: entries.map((v) => roundMoney(v.total)),
   };
 }

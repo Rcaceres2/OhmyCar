@@ -17,3 +17,14 @@ export function maxRecordedOdometer(vehicleId, services, fuelLogs) {
   const readings = readingsForVehicle(vehicleId, services, fuelLogs);
   return readings.length ? Math.max(...readings) : 0;
 }
+
+export function odometerToLower({ vehicle, previousOdometer, services, fuelLogs }) {
+  if (!vehicle) return null;
+  const current = Number(vehicle.odometer) || 0;
+  const previous = Number(previousOdometer) || 0;
+  
+  if (current !== previous) return null;
+  
+  const max = maxRecordedOdometer(vehicle.id, services, fuelLogs);
+  return max < current ? max : null;
+}
