@@ -32,3 +32,4 @@ export class Router {
     this._queue = previous.catch(() => {}).then(() => this._renderRoute());
     return this._queue;
   }
+}
