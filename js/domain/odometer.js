@@ -18,13 +18,31 @@ export function maxRecordedOdometer(vehicleId, services, fuelLogs) {
   return readings.length ? Math.max(...readings) : 0;
 }
 
-export function odometerToLower({ vehicle, previousOdometer, services, fuelLogs }) {
+export function isOdometerOwner(vehicle, record) {
+  return !!vehicle && !!record
+    && sameVehicle(record, vehicle.id)
+    && Number(vehicle.odometer) === Number(record.odometer);
+}
+
+export function odometerForValidation(vehicle, record, services, fuelLogs) {
+  if (!vehicle) return 0;
+  if (isOdometerOwner(vehicle, record)) {
+    return maxRecordedOdometer(vehicle.id, services, fuelLogs);
+  }
+  return Number(vehicle.odometer) || 0;
+}
+
+export function odometerAfterSave({ vehicle, previous, services, fuelLogs, odometer, countOdometer = true }) {
   if (!vehicle) return null;
-  const current = Number(vehicle.odometer) || 0;
-  const previous = Number(previousOdometer) || 0;
-  
-  if (current !== previous) return null;
-  
-  const max = maxRecordedOdometer(vehicle.id, services, fuelLogs);
-  return max < current ? max : null;
+  const base = isOdometerOwner(vehicle, previous)
+    ? maxRecordedOdometer(vehicle.id, services, fuelLogs)
+    : Number(vehicle.odometer) || 0;
+  const target = Math.max(base, countOdometer ? Number(odometer) || 0 : 0);
+  return target === (Number(vehicle.odometer) || 0) ? null : target;
+}
+
+export function odometerAfterDelete(vehicle, record, services, fuelLogs) {
+  if (!vehicle || !isOdometerOwner(vehicle, record)) return null;
+  const target = maxRecordedOdometer(vehicle.id, services, fuelLogs);
+  return target === (Number(vehicle.odometer) || 0) ? null : target;
 }
