@@ -76,3 +76,139 @@ export async function dashboardView(container) {
       if (!fromInp.value) fromInp.value = localDateInput(new Date(now.getFullYear(), now.getMonth(), 1));
       if (!toInp.value) toInp.value = localDateInput(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     }
+
+    const customGroups = [fromGroup, toGroup];
+    const toggleCustom = () => { customGroups.forEach((g) => { g.hidden = modeSel.value !== 'custom'; }); };
+    toggleCustom();
+
+    const persist = () => {
+      controller.setFilters({
+        mode: modeSel.value,
+        vehicleId: vehSel.value,
+        customFrom: fromInp.value,
+        customTo: toInp.value,
+      });
+      render();
+    };
+
+    modeSel.addEventListener('change', () => {
+      toggleCustom();
+      if (modeSel.value === 'custom') {
+        const now = new Date();
+        if (!fromInp.value) fromInp.value = localDateInput(new Date(now.getFullYear(), now.getMonth(), 1));
+        if (!toInp.value) toInp.value = localDateInput(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      }
+      persist();
+    });
+    vehSel.addEventListener('change', persist);
+    fromInp.addEventListener('change', persist);
+    toInp.addEventListener('change', persist);
+    return bar;
+  }
+
+  function buildStats(data) {
+    const stats = [
+      { label: 'Gasto total', value: formatCurrency(data.totalSpent) },
+      { label: 'Mantenimiento', value: formatCurrency(data.totalMaintenance) },
+      { label: 'Reparación', value: formatCurrency(data.totalRepair) },
+      { label: 'Combustible', value: formatCurrency(data.totalFuel) },
+      { label: 'Distancia recorrida', value: data.kmDriven != null ? formatDistance(data.kmDriven) : '—' },
+      { label: `Costo por ${distanceUnitLabel()}`, value: data.costPerKm != null ? formatCurrency(data.costPerKm) : '—' },
+      { label: 'Repuestos pendientes', value: formatCurrency(data.pendingPartsTotal) },
+      { label: 'Vehículo con mayor gasto', value: data.topVehicle ? data.topVehicle.alias : '—' },
+    ];
+    return statsGrid(stats.map((s) => statCard(s.label, s.value)));
+  }
+
+  function buildChartsSection(chartsData) {
+    const wrap = chartGrid();
+
+    const c1 = new ChartCard({ id: 'G-01', title: 'Gasto mensual por tipo' });
+    wrap.appendChild(c1.render());
+    const monthly = chartsData.monthly;
+    if (monthly.datasets.maintenance.every(v => v === 0) && monthly.datasets.repair.every(v => v === 0) && monthly.datasets.fuel.every(v => v === 0)) {
+      showEmpty(c1);
+    } else {
+      c1.draw({ type: 'bar', data: { labels: monthly.labels, datasets: [
+        { label: 'Mantenimiento', data: monthly.datasets.maintenance, backgroundColor: '#2563eb' },
+        { label: 'Reparación', data: monthly.datasets.repair, backgroundColor: '#dc2626' },
+        { label: 'Combustible', data: monthly.datasets.fuel, backgroundColor: '#d97706' },
+      ] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } } });
+    }
+    charts.push(c1);
+
+    const c2 = new ChartCard({ id: 'G-02', title: 'Distribución por categoría' });
+    wrap.appendChild(c2.render());
+    const category = chartsData.category;
+    if (!category.data.some(v => v > 0)) showEmpty(c2);
+    else c2.draw({ type: 'doughnut', data: { labels: category.labels, datasets: [{ data: category.data, backgroundColor: ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#65a30d'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+    charts.push(c2);
+
+    const c3 = new ChartCard({ id: 'G-03', title: 'Rendimiento de combustible' });
+    wrap.appendChild(c3.render());
+    const efficiency = chartsData.efficiency;
+    if (efficiency.data.length === 0) {
+      showEmpty(c3);
+    } else {
+      c3.draw({ type: 'line', data: { labels: efficiency.labels, datasets: [{ label: `${distanceUnitLabel()}/l`, data: efficiency.data, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.15)', tension: 0.25, fill: true }] }, options: { responsive: true, maintainAspectRatio: false } });
+    }
+    charts.push(c3);
+
+    const c4 = new ChartCard({ id: 'G-04', title: 'Comparativa entre vehículos' });
+    wrap.appendChild(c4.render());
+    const comparison = chartsData.comparison;
+    if (comparison.data.length === 0) {
+      showEmpty(c4);
+    } else {
+      c4.draw({
+        type: 'bar',
+        data: {
+          labels: comparison.labels,
+          datasets: [{
+            label: 'Gasto del período',
+            data: comparison.data,
+            backgroundColor: '#2563eb',
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+        },
+      });
+    }
+    charts.push(c4);
+
+    return wrap;
+  }
+
+  function showEmpty(chartCard) {
+    const wrap = chartCard.el.querySelector('.chart-card__canvas-wrap');
+    wrap.replaceChildren(stateMessage('Sin datos en el período'));
+  }
+
+  function buildRecent(recent) {
+    const wrap = card([el('h3', { text: 'Últimos registros' })]);
+
+    if (recent.length === 0) {
+      wrap.appendChild(emptyState({ icon: '📋', title: 'Sin registros', text: 'No hay actividad en el período.' }));
+      return wrap;
+    }
+
+    wrap.appendChild(list(recent.map((r) => listItem({
+      title: [
+        badge(r.kind === 'service' ? 'Servicio' : 'Combustible', r.kind),
+        ' ',
+        r.kind === 'service' && r.status === 'pending' ? badge('Pendiente', 'pending') : null,
+        r.kind === 'service' && r.status === 'pending' ? ' ' : null,
+        `${r.label} — ${r.vehicleAlias}`,
+      ],
+      meta: `${formatDate(r.date)} · ${r.odometer != null ? formatDistance(r.odometer) : '—'} · ${formatCurrency(r.cost)}`,
+    }))));
+    return wrap;
+  }
+
+  await render();
+  return () => { charts.forEach((c) => c.destroy()); };
+}
