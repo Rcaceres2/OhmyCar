@@ -1,3 +1,11 @@
+import { openDB } from './core/db.js';
+import { applyTheme } from './core/storage.js';
+import { Router } from './router.js';
+import { OfflineBanner } from './common/OfflineBanner.js';
+import { InstallPrompt } from './common/InstallPrompt.js';
+import { initUpdateToast } from './common/UpdateToast.js';
+import { showToast } from './common/Toast.js';
+
 function setupNavigation() {
   const toggle = document.getElementById('navToggle');
   const nav = document.getElementById('appNav');
