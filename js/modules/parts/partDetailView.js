@@ -1,3 +1,13 @@
+import { partsRepo } from '../../core/repositories/partsRepo.js';
+import { servicesRepo } from '../../core/repositories/servicesRepo.js';
+import { vehiclesRepo } from '../../core/repositories/vehiclesRepo.js';
+import { formatCurrency } from '../../utils/format.js';
+import { formatDate } from '../../utils/dates.js';
+import { loadingState } from '../../common/LoadingState.js';
+import { errorState } from '../../common/ErrorState.js';
+import { backHeader, card, detailGrid, detailItem, detailBlock, listItem, linkButton,} from '../../common/ui.js';
+import { userError } from '../../utils/errors.js';
+
 export async function partDetailView(container, id) {
   container.replaceChildren();
   container.appendChild(loadingState('Cargando repuesto…'));
@@ -23,7 +33,7 @@ export async function partDetailView(container, id) {
 
     container.appendChild(card([
       detailGrid([
-        detailItem('Vehiculo', vehicle ? vehicle.alias : 'Sin vehiculo'),
+        detailItem('Vehículo', vehicle ? vehicle.alias : 'Sin vehículo'),
         detailItem('Cantidad', part.quantity),
         detailItem('Costo Total', formatCurrency(part.totalCost)),
         detailItem('Estado', linkedService ? 'Asociado a servicio' : 'Pendiente'),
