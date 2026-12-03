@@ -1,3 +1,19 @@
+import { partsRepo } from '../../core/repositories/partsRepo.js';
+import { servicesRepo } from '../../core/repositories/servicesRepo.js';
+import { vehiclesRepo } from '../../core/repositories/vehiclesRepo.js';
+import { partsModal } from '../../common/PartFormModal.js';
+import { confirmDialog } from '../../common/ConfirmDialog.js';
+import { showToast } from '../../common/Toast.js';
+import { loadingState } from '../../common/LoadingState.js';
+import { emptyState } from '../../common/EmptyState.js';
+import { errorState } from '../../common/ErrorState.js';
+import { FilterBar } from '../../common/FilterBar.js';
+import { pageHeader, list, listItem, badge, actionButton, contentSlot } from '../../common/ui.js';
+import { formatCurrency } from '../../utils/format.js';
+import { formatDate } from '../../utils/dates.js';
+import { userError } from '../../utils/errors.js';
+import { el } from '../../utils/dom.js';
+
 const CATEGORIES = ['Repuesto', 'Accesorio', 'Consumible', 'Herramienta'];
 
 export async function partsView(container) {
@@ -105,8 +121,8 @@ export async function partsView(container) {
   async function deletePart(p) {
     const linked = linkedServiceFor(p.id);
     const msg = linked
-      ? `"${p.name}" esta asociado a un servicio. Al eliminarlo se quitara su ID del servicio.`
-      : `Se eliminara "${p.name}".`;
+      ? `"${p.name}" está asociado a un servicio. Al eliminarlo se quitará su ID del servicio.`
+      : `Se eliminará "${p.name}".`;
     const ok = await confirmDialog({ title: 'Eliminar repuesto', message: msg, confirmText: 'Eliminar', danger: true });
     if (!ok) return;
     try {
