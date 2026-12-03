@@ -14,18 +14,22 @@ export async function exportBackup() {
     data: { vehicles, services, parts, fuelLogs }
   };
 }
-
 export function validateBackup(backup) {
   if (!backup || backup.schemaVersion !== 1 || backup.app !== 'vehicle-maintenance' || !backup.data) {
-    throw new Error('Versión de esquema desconocida o el archivo no pertenece a OhMyCar.');
+    throw new Error('Este archivo no es un respaldo de OhMyCar o fue creado con una versión incompatible.');
   }
 
   const { vehicles = [], services = [], parts = [], fuelLogs = [] } = backup.data;
 
-  const arrays = { vehicles, services, parts, fuelLogs };
-  for (const [name, value] of Object.entries(arrays)) {
+  const sections = {
+    vehicles: 'vehículos',
+    services: 'servicios',
+    parts: 'repuestos',
+    fuelLogs: 'cargas de combustible',
+  };
+  for (const [name, value] of Object.entries({ vehicles, services, parts, fuelLogs })) {
     if (!Array.isArray(value)) {
-      throw new Error(`El respaldo tiene "${name}" con un formato inválido.`);
+      throw new Error(`El respaldo está dañado: la sección de ${sections[name]} no tiene el formato esperado.`);
     }
   }
 
@@ -34,18 +38,18 @@ export function validateBackup(backup) {
 
   for (const p of parts) {
     if (p.vehicleId != null && !vehicleIds.has(p.vehicleId)) {
-      throw new Error(`Repuesto ${p.id} apunta a un vehículo inexistente.`);
+      throw new Error('El respaldo está incompleto: hay repuestos asociados a un vehículo que no está incluido.');
     }
   }
 
   for (const s of services) {
     if (!vehicleIds.has(s.vehicleId)) {
-      throw new Error(`Servicio ${s.id} apunta a un vehículo inexistente.`);
+      throw new Error('El respaldo está incompleto: hay servicios asociados a un vehículo que no está incluido.');
     }
     if (s.partIds) {
       for (const pid of s.partIds) {
         if (!partIds.has(pid)) {
-          throw new Error(`Servicio ${s.id} apunta a un repuesto inexistente.`);
+          throw new Error('El respaldo está incompleto: hay servicios que usan un repuesto que no está incluido.');
         }
       }
     }
@@ -53,7 +57,7 @@ export function validateBackup(backup) {
 
   for (const f of fuelLogs) {
     if (!vehicleIds.has(f.vehicleId)) {
-      throw new Error(`Carga de combustible ${f.id} apunta a un vehículo inexistente.`);
+      throw new Error('El respaldo está incompleto: hay cargas de combustible asociadas a un vehículo que no está incluido.');
     }
   }
 
@@ -76,7 +80,7 @@ export async function importBackup(jsonString, applyPreferences = false) {
   try {
     backup = JSON.parse(jsonString);
   } catch (e) {
-    throw new Error('El archivo no es un JSON válido.');
+    throw new Error('El archivo seleccionado no es un respaldo válido de OhMyCar.');
   }
 
   validateBackup(backup);
@@ -113,7 +117,7 @@ export async function importBackup(jsonString, applyPreferences = false) {
       resolve();
     };
     
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(new Error('La importación fue cancelada por un error en los datos.'));
+    transaction.onerror = () => reject(new Error('No se pudo importar el respaldo. Inténtalo de nuevo.'));
+    transaction.onabort = () => reject(new Error('No se pudo importar el respaldo: los datos no son válidos.'));
   });
 }
