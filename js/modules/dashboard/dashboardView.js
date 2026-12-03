@@ -5,10 +5,7 @@ import { loadingState } from '../../common/LoadingState.js';
 import { emptyState } from '../../common/EmptyState.js';
 import { errorState } from '../../common/ErrorState.js';
 import { ChartCard } from '../../common/ChartCard.js';
-import {
-  card, filterBar, formGroup, statsGrid, statCard, chartGrid,
-  stateMessage, list, listItem, badge,
-} from '../../common/ui.js';
+import { card, filterBar, formGroup, statsGrid, statCard, chartGrid, stateMessage, list, listItem, badge, } from '../../common/ui.js';
 import { userError } from '../../utils/errors.js';
 import { el } from '../../utils/dom.js';
 
