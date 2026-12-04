@@ -1,18 +1,13 @@
+import { el } from '../utils/dom.js';
+
 export function emptyState({ icon = '📭', title = 'Sin datos', text = '', actionLabel, onAction } = {}) {
-  const div = document.createElement('div');
-  div.className = 'state';
-  div.innerHTML = `
-    <div class="state__icon"></div>
-    <h3 class="state__title"></h3>
-    <p class="state__text"></p>
-  `;
-  div.querySelector('.state__icon').textContent = icon;
-  div.querySelector('.state__title').textContent = title;
-  div.querySelector('.state__text').textContent = text;
+  const div = el('div', { class: 'state' }, [
+    el('div', { class: 'state__icon', text: icon }),
+    el('h3', { class: 'state__title', text: title }),
+    el('p', { class: 'state__text', text }),
+  ]);
   if (actionLabel && onAction) {
-    const btn = document.createElement('button');
-    btn.className = 'btn btn-primary';
-    btn.textContent = actionLabel;
+    const btn = el('button', { class: 'btn btn-primary', text: actionLabel });
     btn.addEventListener('click', onAction);
     div.appendChild(btn);
   }
