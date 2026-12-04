@@ -11,10 +11,10 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./assets/icon.jpg",
+      "sizes": "736x736",
+      "type": "image/jpeg",
+      "purpose": "any"
     },
     {
       "src": "./assets/icon-192.png",
