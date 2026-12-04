@@ -1,13 +1,10 @@
-import {
-  formGroup, formRow, formSectionTitle, contentSlot, detailBlock, detailValue,
-} from '../../common/ui.js';
+import { formGroup, formRow, formSectionTitle, contentSlot, detailBlock, detailValue, } from '../../common/ui.js';
 import { field } from '../../common/form.js';
 import { distanceUnitLabel } from '../../utils/format.js';
 import { el } from '../../utils/dom.js';
 
 const CATEGORIES = ['Motor', 'Frenos', 'Neumáticos', 'Fluidos', 'Eléctrico', 'Suspensión', 'Transmisión', 'General'];
 
-/** Construye el formulario de servicio (solo campos; la vista pone valores y eventos). */
 export function createServiceForm(vehicles) {
   const vehicleSel = el('select', { id: 'vehicleId', name: 'vehicleId' },
     vehicles.map((x) => el('option', { value: String(x.id), text: x.alias })));
