@@ -1,3 +1,20 @@
+import { vehiclesRepo } from '../../core/repositories/vehiclesRepo.js';
+import { VEHICLE_TYPES, FUEL_TYPES } from '../../domain/vehicleModel.js';
+import { VEHICLE_CATALOG, modelsForBrand } from '../../data/catalog.js';
+import { checkVehicle as validateVehicle } from '../../core/validation/validators.js';
+import { prefs } from '../../core/preferences.js';
+import { formatDistance, toDisplayDistance, toKm, distanceUnitLabel } from '../../utils/format.js';
+import { Modal } from '../../common/Modal.js';
+import { confirmDialog } from '../../common/ConfirmDialog.js';
+import { showToast } from '../../common/Toast.js';
+import { loadingState } from '../../common/LoadingState.js';
+import { emptyState } from '../../common/EmptyState.js';
+import { errorState } from '../../common/ErrorState.js';
+import { FilterBar } from '../../common/FilterBar.js';
+import { pageHeader, cardGrid, vehicleCard, actionButton, contentSlot, formGroup, formRow, } from '../../common/ui.js';
+import { userError } from '../../utils/errors.js';
+import { el } from '../../utils/dom.js';
+
 const IMAGE_BY_TYPE = {
   'Sedán': 'sedan.svg', 'Hatchback': 'hatchback.svg', 'SUV': 'suv.svg',
   'Camioneta': 'pickup.svg', 'Van': 'van.svg', 'Motocicleta': 'motorcycle.svg', 'Deportivo': 'sport.svg',
@@ -188,3 +205,90 @@ export async function vehicleView(container, param) {
       modelSel.disabled = !brandSel.value;
       modelCustom.hidden = customBrand ? false : modelSel.value !== '__custom__';
     }
+
+    function fillModelOptions(selectedModel = '') {
+      const models = modelsForBrand(brandSel.value);
+      modelSel.replaceChildren(
+        el('option', { value: '', text: 'Selecciona un modelo' }),
+        ...models.map((m) => el('option', { value: m, text: m })),
+        el('option', { value: '__custom__', text: 'Otro modelo…' }),
+      );
+      const known = models.find((m) => m.toLowerCase() === String(selectedModel || '').toLowerCase());
+      modelSel.value = selectedModel ? (known || '__custom__') : '';
+      modelCustom.value = modelSel.value === '__custom__' ? selectedModel : '';
+    }
+
+    const knownBrand = findBrandName(v.brand);
+    brandSel.value = v.brand ? (knownBrand || '__custom__') : '';
+    if (brandSel.value === '__custom__') brandCustom.value = v.brand || '';
+    fillModelOptions(v.model);
+    syncFieldModes();
+
+    brandSel.addEventListener('change', () => {
+      if (brandSel.value !== '__custom__') brandCustom.value = '';
+      fillModelOptions('');
+      syncFieldModes();
+    });
+    modelSel.addEventListener('change', syncFieldModes);
+
+    const readBrand = () => (brandSel.value === '__custom__' ? brandCustom.value.trim() : brandSel.value);
+    const readModel = () => {
+      if (brandSel.value === '__custom__' || modelSel.value === '__custom__') return modelCustom.value.trim();
+      return modelSel.value;
+    };
+
+    const footer = modal.el.querySelector('.modal__footer');
+    const cancelBtn = el('button', { class: 'btn btn-secondary', dataset: { cancel: '' }, text: 'Cancelar' });
+    const saveBtn = el('button', {
+      class: 'btn btn-primary', dataset: { save: '' },
+      text: isEdit ? 'Guardar cambios' : 'Crear vehículo',
+    });
+    footer.replaceChildren(cancelBtn, saveBtn);
+    cancelBtn.addEventListener('click', () => modal.close());
+    saveBtn.addEventListener('click', async () => {
+      const rawOdometer = form.odometer.value;
+      const unchanged = isEdit && rawOdometer === form.odometer.dataset.initial;
+      const data = {
+        alias: form.alias.value.trim(),
+        plate: form.plate.value.trim(),
+        brand: readBrand(),
+        model: readModel(),
+        year: Number(form.year.value),
+        odometer: unchanged ? Number(vehicle.odometer) : Math.round(toKm(Number(rawOdometer)) || 0),
+        type: form.type.value,
+        fuelType: form.fuelType.value,
+        notes: form.notes.value.trim(),
+        active: v.active !== false
+      };
+
+      const { valid, errors } = validateVehicle(data, { existing: vehicle, allVehicles: vehicles });
+      if (!valid) {
+        form.querySelectorAll('.form-group').forEach(g => { g.classList.remove('has-error'); const e = g.querySelector('.form-error'); if(e) e.textContent = ''; });
+        Object.entries(errors).forEach(([fieldName, msg]) => {
+          const input = form.querySelector(`[name="${fieldName}"]`);
+          if (input) { const g = input.closest('.form-group'); g.classList.add('has-error'); g.querySelector('.form-error').textContent = msg; }
+        });
+        return;
+      }
+
+      saveBtn.disabled = true;
+      try {
+        if (isEdit) await vehiclesRepo.update(vehicle.id, data);
+        else await vehiclesRepo.create(data);
+        showToast(isEdit ? 'Vehículo actualizado' : 'Vehículo creado', 'success');
+        modal.close();
+        await reload();
+      } catch (err) {
+        showToast(userError(err), 'error');
+        saveBtn.disabled = false;
+      }
+    });
+  }
+
+  await reload();
+  if (param === 'new') openVehicleForm(null);
+  return () => {
+    if (filterBar) filterBar.destroy();
+    if (currentModal) { currentModal.destroy(); currentModal = null; }
+  };
+}
