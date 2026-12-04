@@ -6,7 +6,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './css/variables.css',
   './css/styles.css',
-  './vendor/chart.umd.js',
+  './vendedor/chart.umd.js',
   './assets/icon.jpg',
   './assets/icon-180.png',
   './assets/icon-192.png',
