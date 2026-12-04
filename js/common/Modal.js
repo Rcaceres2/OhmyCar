@@ -1,3 +1,5 @@
+import { el } from '../utils/dom.js';
+
 export class Modal {
   constructor({ title, content, onClose } = {}) {
     this.title = title || '';
@@ -10,25 +12,26 @@ export class Modal {
 
   open() {
     this.previousFocus = document.activeElement;
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', this.title);
-    overlay.innerHTML = `
-      <div class="modal">
-        <div class="modal__header">
-          <h2 class="modal__title"></h2>
-          <button class="btn-icon" data-close aria-label="Cerrar">✕</button>
-        </div>
-        <div class="modal__body"></div>
-        <div class="modal__footer"></div>
-      </div>`;
-    
-    overlay.querySelector('.modal__title').textContent = this.title;
+    const overlay = el('div', {
+      class: 'modal-overlay',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': this.title,
+    }, [
+      el('div', { class: 'modal' }, [
+        el('div', { class: 'modal__header' }, [
+          el('h2', { class: 'modal__title', text: this.title }),
+          el('button', { class: 'btn-icon', dataset: { close: '' }, 'aria-label': 'Cerrar', text: '✕' }),
+        ]),
+        el('div', { class: 'modal__body' }),
+        el('div', { class: 'modal__footer' }),
+      ]),
+    ]);
+
     const body = overlay.querySelector('.modal__body');
-    if (typeof this.content === 'string') body.innerHTML = this.content;
-    else if (this.content instanceof Node) body.appendChild(this.content);
+    if (this.content instanceof Node) body.appendChild(this.content);
+    else if (this.content) body.textContent = String(this.content);
+
     overlay.querySelector('[data-close]').addEventListener('click', () => this.close());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) this.close(); });
     document.body.appendChild(overlay);
@@ -39,7 +42,14 @@ export class Modal {
     return overlay;
   }
 
-  setFooter(html) { this.el.querySelector('.modal__footer').innerHTML = html; }
+  setFooter(content) {
+    const footer = this.el.querySelector('.modal__footer');
+    const nodes = Array.isArray(content) ? content : [content];
+    footer.replaceChildren(...nodes.map((node) => (
+      node instanceof Node ? node : document.createTextNode(String(node))
+    )));
+  }
+
   getBody() { return this.el.querySelector('.modal__body'); }
 
   close() {
