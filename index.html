@@ -4,13 +4,61 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2563eb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="OhMyCar">
   <meta name="description" content="OhMyCar — Sistema de gestión de mantenimiento de vehículos">
   <title>OhMyCar — Gestión de Vehículos</title>
 
-<body>
-
-
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
   
-</body>
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem('vm.theme'));
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (err) { /* sin preferencias guardadas */ }
+  </script>
 
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script src="./vendor/chart.umd.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <!-- Enlace al inicio con aria-label -->
+      <a href="#dashboard" class="app-logo" aria-label="Ir al Resumen">
+        <!-- Imagen con texto alternativo -->
+        <img src="./assets/vehicles/logo.jpg" alt="">
+        <span>OhMyCar</span>
+      </a>
+      
+      <button id="navToggle" class="nav-toggle" aria-expanded="false" aria-controls="appNav" aria-label="Abrir menú">
+        <span></span><span></span><span></span>
+      </button>
+      
+      <nav id="appNav" class="app-nav" aria-label="Navegación principal">
+        <a href="#dashboard" data-route="dashboard">Resumen</a>
+        <a href="#vehicles" data-route="vehicles">Vehículos</a>
+        <a href="#services" data-route="services">Servicios</a>
+        <a href="#parts" data-route="parts">Repuestos</a>
+        <a href="#fuel" data-route="fuel">Combustible</a>
+        <a href="#history" data-route="history">Historial</a>
+        <a href="#settings" data-route="settings">Ajustes</a>
+      </nav>
+    </header>
+    
+    <main id="view-container" role="main"></main>
+    
+    <div id="toast-container" aria-live="polite"></div>
+  </div>
+  
+  <script type="module" src="./js/app.js"></script>
+</body>
 </html>
