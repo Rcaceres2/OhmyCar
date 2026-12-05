@@ -4,7 +4,7 @@ let capturedPrompt = null;
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault(); // Evitamos el banner automático del navegador
+    event.preventDefault();
     capturedPrompt = event;
     window.dispatchEvent(new Event(PROMPT_READY_EVENT));
   });
@@ -54,7 +54,6 @@ export class InstallPrompt {
         showToast('Instalación cancelada', 'info');
       }
 
-      // Ya no se puede volver a usar el prompt
       this.deferredPrompt = null;
       capturedPrompt = null;
       this.btnInstall.style.display = 'none';
