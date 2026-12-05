@@ -16,7 +16,6 @@ export function confirmDialog({
       resolve(value);
     };
 
-    // Creamos el mensaje como un nodo de texto para evitar XSS
     const content = document.createElement('div');
     const msgNode = document.createElement('p');
     msgNode.textContent = message;
@@ -43,7 +42,6 @@ export function confirmDialog({
 
     modal.open();
 
-    // Usamos textContent indirectamente creando los botones de forma segura
     const footer = document.createElement('div');
     const btnCancel = document.createElement('button');
     btnCancel.className = 'btn btn-secondary';
@@ -70,7 +68,6 @@ export function confirmDialog({
     footer.appendChild(btnCancel);
     footer.appendChild(btnConfirm);
     
-    // Insertamos los botones en el footer del modal
     const modalFooter = modal.el.querySelector('.modal__footer');
     modalFooter.appendChild(footer);
 
